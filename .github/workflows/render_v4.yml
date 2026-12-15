@@ -1,84 +1,165 @@
-name: Cringe Empire v16 Nitish 3D Cinema + Deep-Bass Voice 1-Min (1080p60)
+name: Cringe Empire v17 — FULL 19m 04s Crazy Satirical Roast (1080p60, 1.6s Fast-Cut)
 
 on:
   workflow_dispatch:
 
 jobs:
-  render-v16-nitish-3d:
+  render-acts:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install FFmpeg, Kannada Noto Fonts, OpenCV & Playwright Chromium
+      - name: Install Dependencies (FFmpeg, Kannada Fonts, Chromium, Playwright, OpenCV)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra unzip curl
-          fc-cache -fv
-          python3 -m pip install --upgrade pip
-          pip install playwright gdown pillow numpy opencv-python-headless
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra unzip curl
+          fc-cache -f -v >/dev/null
+          pip install -q playwright opencv-python-headless
           playwright install chromium
-          playwright install-deps chromium
-          python3 -c "import cv2, PIL, numpy, playwright; print('DEPS_OK')"
 
-      - name: Download & Extract v16 Nitish 3D Cinema Assets
+      - name: Download Verified Base + v17 Roast Assets from Google Drive
         run: |
-          mkdir -p work/clips work/sfx work/EARSHOT_FOLEY_SFX output
-          dl() {
+          mkdir -p work/clips work/out
+          dl_drive() {
             local fid="$1"
             local out="$2"
-            curl -fsSL -L -A 'Mozilla/5.0' "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out" || gdown "$fid" -O "$out"
+            echo "Downloading $out ..."
+            curl -fSL --retry 3 "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out"
+            test -s "$out"
           }
 
-          dl "1G-NMGKQQ3SsAkGCZTQ5pexa2M_Jzk-ee" "part1.zip"
-          unzip -o -q part1.zip -d work/
+          # Core verified assets (Devan 9 poses, SFX, Portraits, Hollywood Score, Banni meme)
+          dl_drive "1G-NMGKQQ3SsAkGCZTQ5pexa2M_Jzk-ee" work/v7_p1.zip
+          dl_drive "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" work/sfx_p.zip
+          dl_drive "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" work/v16_d.zip
+          dl_drive "1pP3cTpzNq7LSr2KV2yAiBqnN8Z7BXhe8" work/v17_p1.zip
+          dl_drive "1hty4wKdvbYEndYpu5nN6V925gbOagCCz" work/v17_p2.zip
 
-          dl "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" "sfx_portraits.zip"
-          unzip -o -q sfx_portraits.zip -d work/sfx/
-          find work/sfx -name "*.wav" -exec cp -n {} work/EARSHOT_FOLEY_SFX/ \;
-          find work/sfx -name "*.jpg" -exec cp -n {} work/ \;
+          unzip -o -q work/v7_p1.zip -d work/
+          unzip -o -q work/sfx_p.zip -d work/sfx_tmp/
+          mkdir -p work/EARSHOT_FOLEY_SFX
+          find work/sfx_tmp -type f -name "*.wav" -exec cp {} work/EARSHOT_FOLEY_SFX/ \;
+          find work/sfx_tmp -type f -name "*.jpg" -exec cp {} work/ \;
+          unzip -o -q work/v16_d.zip -d work/
+          unzip -o -q work/v17_p1.zip -d work/
+          unzip -o -q work/v17_p2.zip -d work/
 
-          dl "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" "v16_delta.zip"
-          unzip -o -q v16_delta.zip -d work/
+          # Flatten devan_all if nested
+          if [ ! -d work/devan_all ]; then
+            mkdir -p work/devan_all
+            find work -type f -name "devan_0*.jpg" -exec cp {} work/devan_all/ \;
+          fi
 
-          # 7 Real Kannada YouTuber Clips
-          dl "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" "work/clips/sam_views.mp4"
-          dl "16NrK6gVntR_9YSLv_nK-2Xl7pe4J8lDx" "work/clips/shravan_6cars.mp4"
-          dl "16waKhIrJXeOBlsyYXEIqFmWdonq0qz29" "work/clips/drbro_satyameva.mp4"
-          dl "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" "work/clips/dhootha_bogus.mp4"
-          dl "1YGSOtyhxQpvq7TY0du8wTvbwQWJ8a0Wi" "work/clips/varun_prank.mp4"
-          dl "1Ra-IEWMQ6avjrkzYzjehe7xw4EhCgdcY" "work/clips/nikhil_3phones.mp4"
-          dl "1U2h8lmFh4FWGzQbtQrOPDxtsFJJbPxOK" "work/clips/smr_parents.mp4"
+          # Download ONLY the Original YouTube Source Videos & Mixkit 1080p Clips needed for this shard!
+          SHARD="${{ matrix.shard }}"
+          dl_mk() {
+            for id in "$@"; do
+              curl -fSL --retry 3 "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
+            done
+          }
 
-          # 8 Live-Motion 1080p Stock Cinema Clips
-          for id in 924 40640 18296 4433 41638 4915 52427 64; do
-            curl -fsSL -L -A 'Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)' \
-              "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
-          done
+          case "$SHARD" in
+            0)
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
+              dl_drive "1ViYHepJZsdz-P6c539k8cnzFpvXRbLDt" work/clips/shravan_truth.mp4
+              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
+              dl_mk 924 40640 18296 4433
+              ;;
+            1)
+              dl_drive "14YCWcx3NQWHlbS9nDJfeuGA9wxHSL-88" work/clips/drbro_lake.mp4
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_mk 2374 41180 924 40640
+              ;;
+            2)
+              dl_drive "1VRrT6jVvUqAKjAA-zBLku_9crUEdGDLq" work/clips/sam_shock.mp4
+              dl_drive "1YGSOtyhxQpvq7TY0du8wTvbwQWJ8a0Wi" work/clips/varun_prank.mp4
+              dl_drive "1ojwzFTXjbl0g9AeQQBRXiBXkK06DGESr" work/clips/nikhil_emotional.mp4
+              dl_drive "1gxaffsUdglpZw_v_hKlTEI2xsJzXjjym" work/clips/nikhil_mane.mp4
+              dl_drive "1Ra-IEWMQ6avjrkzYzjehe7xw4EhCgdcY" work/clips/nikhil_3phones.mp4
+              dl_drive "1U2h8lmFh4FWGzQbtQrOPDxtsFJJbPxOK" work/clips/smr_parents.mp4
+              dl_mk 4550 4401 4915 41638
+              ;;
+            3)
+              dl_drive "16NrK6gVntR_9YSLv_nK-2Xl7pe4J8lDx" work/clips/shravan_6cars.mp4
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_drive "1frmz1VjdkgaVAIBHBV28VTXpIc72qGUp" work/clips/shravan_side.mp4
+              dl_drive "16waKhIrJXeOBlsyYXEIqFmWdonq0qz29" work/clips/drbro_satyameva.mp4
+              dl_mk 18296 52427 64 308
+              ;;
+            4)
+              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
+              dl_drive "1S-MJ6QwHe-lVe8TbsK8E6iwhIUetdqlq" work/clips/dhootha_end.mp4
+              dl_mk 4401 4809 41180 50438
+              ;;
+            5)
+              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
+              dl_mk 4433 41638 4915 1781
+              ;;
+            6)
+              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
+              dl_mk 2374 40640 308 4809
+              ;;
+            7)
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_mk 50438 64 52427 924
+              ;;
+          esac
 
           # Pre-flight verification
-          test -f work/EARSHOT_FOLEY_SFX/riser.wav
+          test -f work/master_render_v17_19MIN_ROAST.py
+          test -f work/vo_v5_roast_act${SHARD}.mp3
+          test -f work/CringeEmpire_Hollywood_Score_Full.mp3
+          test -f work/EARSHOT_FOLEY_SFX/bass_slam.wav
           test -f work/01_DrBro_HD.jpg
-          test -f work/CringeEmpire_Hollywood_Score.mp3
-          test -f work/VO_v6_00A_ColdOpen_Charon.wav
-          test -f work/devan_studio_clean/devan_04_shocked.jpg
-          for f in work/clips/*.mp4; do
-            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 "$f"
-          done
+          echo "PRE-FLIGHT PASS FOR ACT $SHARD"
 
-      - name: Render v16 Nitish 3D Cinema 1-Min Preview (1080p 60fps)
+      - name: Render Act ${{ matrix.shard }} (1080p60, 1.6s Fast-Cut + Original Proof Audio)
         run: |
-          python3 work/master_render_v16_NITISH_3D_CINEMA.py work output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
-          ls -lh output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
+          python3 work/master_render_v17_19MIN_ROAST.py work ${{ matrix.shard }} work/out/act_${{ matrix.shard }}.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 work/out/act_${{ matrix.shard }}.mp4
 
-      - name: Upload v16 1-Min Preview Artifact
+      - name: Upload Act ${{ matrix.shard }} Shard
         uses: actions/upload-artifact@v4
         with:
-          name: CringeEmpire_v16_NITISH_3D_1MIN_1080p60
-          path: output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
+          name: cringe-v17-act-${{ matrix.shard }}
+          path: work/out/act_${{ matrix.shard }}.mp4
+          retention-days: 7
+
+  merge-final:
+    needs: render-acts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Download All 8 Rendered Acts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cringe-v17-act-*
+          path: shards
+          merge-multiple: true
+
+      - name: Concatenate Full 19m 04s Crazy Satirical Roast Documentary
+        run: |
+          rm -f concat.txt
+          for i in 0 1 2 3 4 5 6 7; do
+            test -s "shards/act_${i}.mp4"
+            echo "file '$(pwd)/shards/act_${i}.mp4'" >> concat.txt
+          done
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy -movflags +faststart CringeEmpire_v17_19MIN_CRAZY_ROAST_1080p60.mp4
+          ls -lh CringeEmpire_v17_19MIN_CRAZY_ROAST_1080p60.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 CringeEmpire_v17_19MIN_CRAZY_ROAST_1080p60.mp4
+
+      - name: Upload Final 19-Minute 1080p60 Documentary
+        uses: actions/upload-artifact@v4
+        with:
+          name: CringeEmpire_v17_19MIN_CRAZY_ROAST_1080p60
+          path: CringeEmpire_v17_19MIN_CRAZY_ROAST_1080p60.mp4
           retention-days: 14
