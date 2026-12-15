@@ -1,0 +1,87 @@
+name: Cringe Empire v16 Nitish 3D Cinema + Deep-Bass Voice 1-Min (1080p60)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render-v16-nitish-3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg, Kannada Noto Fonts, OpenCV & Playwright Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra unzip curl
+          fc-cache -fv
+          python3 -m pip install --upgrade pip
+          pip install playwright gdown pillow numpy opencv-python-headless
+          playwright install chromium
+          playwright install-deps chromium
+          python3 -c "import cv2, PIL, numpy, playwright; print('DEPS_OK')"
+
+      - name: Download & Extract v16 Nitish 3D Cinema Assets
+        run: |
+          mkdir -p work/clips work/sfx work/EARSHOT_FOLEY_SFX output
+          dl() {
+            local fid="$1"
+            local out="$2"
+            curl -fsSL -L -A 'Mozilla/5.0' "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out" || gdown "$fid" -O "$out"
+          }
+
+          dl "1G-NMGKQQ3SsAkGCZTQ5pexa2M_Jzk-ee" "part1.zip"
+          unzip -o -q part1.zip -d work/
+
+          dl "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" "sfx_portraits.zip"
+          unzip -o -q sfx_portraits.zip -d work/sfx/
+          find work/sfx -name "*.wav" -exec cp -n {} work/EARSHOT_FOLEY_SFX/ \;
+          find work/sfx -name "*.jpg" -exec cp -n {} work/ \;
+
+          dl "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" "v16_delta.zip"
+          unzip -o -q v16_delta.zip -d work/
+
+          # 7 Real Kannada YouTuber Clips
+          dl "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" "work/clips/sam_views.mp4"
+          dl "16NrK6gVntR_9YSLv_nK-2Xl7pe4J8lDx" "work/clips/shravan_6cars.mp4"
+          dl "16waKhIrJXeOBlsyYXEIqFmWdonq0qz29" "work/clips/drbro_satyameva.mp4"
+          dl "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" "work/clips/dhootha_bogus.mp4"
+          dl "1YGSOtyhxQpvq7TY0du8wTvbwQWJ8a0Wi" "work/clips/varun_prank.mp4"
+          dl "1Ra-IEWMQ6avjrkzYzjehe7xw4EhCgdcY" "work/clips/nikhil_3phones.mp4"
+          dl "1U2h8lmFh4FWGzQbtQrOPDxtsFJJbPxOK" "work/clips/smr_parents.mp4"
+
+          # 8 Live-Motion 1080p Stock Cinema Clips
+          for id in 924 40640 18296 4433 41638 4915 52427 64; do
+            curl -fsSL -L -A 'Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)' \
+              "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
+          done
+
+          # Pre-flight verification
+          test -f work/EARSHOT_FOLEY_SFX/riser.wav
+          test -f work/01_DrBro_HD.jpg
+          test -f work/CringeEmpire_Hollywood_Score.mp3
+          test -f work/VO_v6_00A_ColdOpen_Charon.wav
+          test -f work/devan_studio_clean/devan_04_shocked.jpg
+          for f in work/clips/*.mp4; do
+            ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 "$f"
+          done
+
+      - name: Render v16 Nitish 3D Cinema 1-Min Preview (1080p 60fps)
+        run: |
+          python3 work/master_render_v16_NITISH_3D_CINEMA.py work output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
+          ls -lh output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
+
+      - name: Upload v16 1-Min Preview Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CringeEmpire_v16_NITISH_3D_1MIN_1080p60
+          path: output/CringeEmpire_v16_NITISH_3D_1MIN_1080p60.mp4
+          retention-days: 14
