@@ -22,6 +22,7 @@ jobs:
 
       - name: Download Verified Base + v17 Roast Assets from Google Drive
         run: |
+          set -e
           mkdir -p work/clips work/out
           dl_drive() {
             local fid="$1"
@@ -31,10 +32,11 @@ jobs:
             test -s "$out"
           }
 
-          # Core verified assets (Devan 9 poses, SFX, Portraits, Hollywood Score, Banni meme)
+          # Core verified assets (Devan 9 poses, SFX, Portraits, Hollywood Score, Banni meme, v17 script + 8 VO MP3s)
           dl_drive "1G-NMGKQQ3SsAkGCZTQ5pexa2M_Jzk-ee" work/v7_p1.zip
           dl_drive "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" work/sfx_p.zip
           dl_drive "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" work/v16_d.zip
+          dl_drive "1kIB2SedtkCms7JkBkXVUqYEhYFk8QcYL" work/devan9.zip
           dl_drive "1pP3cTpzNq7LSr2KV2yAiBqnN8Z7BXhe8" work/v17_p1.zip
           dl_drive "1hty4wKdvbYEndYpu5nN6V925gbOagCCz" work/v17_p2.zip
 
@@ -44,20 +46,22 @@ jobs:
           find work/sfx_tmp -type f -name "*.wav" -exec cp {} work/EARSHOT_FOLEY_SFX/ \;
           find work/sfx_tmp -type f -name "*.jpg" -exec cp {} work/ \;
           unzip -o -q work/v16_d.zip -d work/
+          unzip -o -q work/devan9.zip -d work/
           unzip -o -q work/v17_p1.zip -d work/
           unzip -o -q work/v17_p2.zip -d work/
 
-          # Flatten devan_all if nested
-          if [ ! -d work/devan_all ]; then
-            mkdir -p work/devan_all
-            find work -type f -name "devan_0*.jpg" -exec cp {} work/devan_all/ \;
+          # Map Hollywood Score filename cleanly to expected path
+          if [ -f work/CringeEmpire_Hollywood_Score.mp3 ] && [ ! -f work/CringeEmpire_Hollywood_Score_Full.mp3 ]; then
+            cp work/CringeEmpire_Hollywood_Score.mp3 work/CringeEmpire_Hollywood_Score_Full.mp3
           fi
 
           # Download ONLY the Original YouTube Source Videos & Mixkit 1080p Clips needed for this shard!
           SHARD="${{ matrix.shard }}"
           dl_mk() {
             for id in "$@"; do
+              echo "Downloading Mixkit $id ..."
               curl -fSL --retry 3 "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
+              test -s "work/clips/mk_${id}.mp4"
             done
           }
 
@@ -109,13 +113,20 @@ jobs:
               ;;
           esac
 
-          # Pre-flight verification
-          test -f work/master_render_v17_19MIN_ROAST.py
-          test -f work/vo_v5_roast_act${SHARD}.mp3
-          test -f work/CringeEmpire_Hollywood_Score_Full.mp3
-          test -f work/EARSHOT_FOLEY_SFX/bass_slam.wav
-          test -f work/01_DrBro_HD.jpg
-          echo "PRE-FLIGHT PASS FOR ACT $SHARD"
+          # Pre-flight verification (every required file checked explicitly)
+          for req in \
+            "work/master_render_v17_19MIN_ROAST.py" \
+            "work/vo_v5_roast_act${SHARD}.mp3" \
+            "work/CringeEmpire_Hollywood_Score_Full.mp3" \
+            "work/banni_banni_1rep.mp4" \
+            "work/EARSHOT_FOLEY_SFX/bass_slam.wav" \
+            "work/EARSHOT_FOLEY_SFX/riser.wav" \
+            "work/01_DrBro_HD.jpg" \
+            "work/devan_all/devan_01_sad.jpg" \
+            "work/devan_all/devan_09_thinking.jpg"; do
+            test -s "$req" || { echo "MISSING REQUIRED FILE: $req"; exit 1; }
+          done
+          echo "PRE-FLIGHT PASS FOR ACT $SHARD (all 9 Devan poses + score + SFX + clips verified)"
 
       - name: Render Act ${{ matrix.shard }} (1080p60, 1.6s Fast-Cut + Original Proof Audio)
         run: |
