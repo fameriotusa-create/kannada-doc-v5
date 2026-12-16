@@ -1,10 +1,10 @@
-name: Cringe Empire REBOOT v2.1 — 2-Min Pilot (Act 1 Damage + Act 2 Rash Subscriber Roast)
+name: Cringe Empire v3.0 — GRAND CINEMA 2-Min Pilot (Live Original Clips + Custom Score + Heavy VFX + Every-Cut SFX)
 
 on:
   workflow_dispatch:
 
 jobs:
-  render-pilot:
+  render-grand-pilot:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -20,7 +20,7 @@ jobs:
           pip install -q playwright opencv-python-headless
           playwright install chromium
 
-      - name: Download Verified Pilot v2.1 Assets (Zero Dhootha/Sam, Zero Forced Memes)
+      - name: Download Verified v3.0 Grand Cinema Assets + Live Original Vlog Clips
         run: |
           set -e
           mkdir -p work/clips work/out
@@ -32,21 +32,18 @@ jobs:
             test -s "$out"
           }
 
+          # Core assets: Earshot SFX, 9 Devan Poses, 4 IMAX Cinema Shots, Studio VO, Custom Original Score
           dl_drive "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" work/sfx_p.zip
-          dl_drive "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" work/v16_d.zip
           dl_drive "1kIB2SedtkCms7JkBkXVUqYEhYFk8QcYL" work/devan9.zip
-          dl_drive "1BaJjp8JG4s0PNlIWSPeZxnkz-7GENOC-" work/v2_1_pilot.zip
+          dl_drive "1LUk48F27L03nmVK-4XYD98GOdv_UyMLS" work/v3_p1.zip
+          dl_drive "1XCoYWtv9gj4WR6JLKZ3Nl4EcIXecTUlP" work/v3_score.zip
 
           unzip -o -q work/sfx_p.zip -d work/sfx_tmp/
           mkdir -p work/EARSHOT_FOLEY_SFX
           find work/sfx_tmp -type f -name "*.wav" -exec cp {} work/EARSHOT_FOLEY_SFX/ \;
-          unzip -o -q work/v16_d.zip -d work/
           unzip -o -q work/devan9.zip -d work/
-          unzip -o -q work/v2_1_pilot.zip -d work/
-
-          if [ -f work/CringeEmpire_Hollywood_Score.mp3 ] && [ ! -f work/CringeEmpire_Hollywood_Score_Full.mp3 ]; then
-            cp work/CringeEmpire_Hollywood_Score.mp3 work/CringeEmpire_Hollywood_Score_Full.mp3
-          fi
+          unzip -o -q work/v3_p1.zip -d work/
+          unzip -o -q work/v3_score.zip -d work/
 
           SHARD="${{ matrix.shard }}"
           dl_mk() {
@@ -58,39 +55,52 @@ jobs:
           }
 
           if [ "$SHARD" = "0" ]; then
+            # Exact live original clips for Act 1 ("6 Cars Gift", "Family Fight", "Mane Bittu Hogthini")
+            dl_drive "16NrK6gVntR_9YSLv_nK-2Xl7pe4J8lDx" work/clips/shravan_6cars.mp4
+            dl_drive "1YGSOtyhxQpvq7TY0du8wTvbwQWJ8a0Wi" work/clips/varun_prank.mp4
+            dl_drive "1gxaffsUdglpZw_v_hKlTEI2xsJzXjjym" work/clips/nikhil_mane.mp4
             dl_mk 924 40640 18296 4433
           else
-            dl_mk 2374 41180 4550 4401
+            # Exact live original clips for Act 2 ("Acting Like Parents", "Nisha Full Emotional")
+            dl_drive "1U2h8lmFh4FWGzQbtQrOPDxtsFJJbPxOK" work/clips/smr_parents.mp4
+            dl_drive "1ojwzFTXjbl0g9AeQQBRXiBXkK06DGESr" work/clips/nikhil_emotional.mp4
+            dl_mk 2374 41180
           fi
 
+          # Pre-flight verification
           for req in \
-            "work/pilot_v2_1_CINEMA_VFX.py" \
-            "work/pilot_v2_act1_damage.mp3" \
-            "work/pilot_v2_act2_subscriber_roast.mp3" \
-            "work/CringeEmpire_Hollywood_Score_Full.mp3" \
+            "work/pilot_v3_0_GRAND_CINEMA.py" \
+            "work/CringeEmpire_Custom_Original_Score_v3.mp3" \
+            "work/pilot_v3_act1.mp3" \
+            "work/pilot_v3_act2.mp3" \
+            "work/cine_01_pg.jpg" \
+            "work/cine_02_car.jpg" \
+            "work/cine_03_puppet.jpg" \
+            "work/cine_04_food.jpg" \
             "work/EARSHOT_FOLEY_SFX/bass_slam.wav" \
             "work/EARSHOT_FOLEY_SFX/glass_shatter.wav" \
-            "work/EARSHOT_FOLEY_SFX/riser.wav" \
+            "work/EARSHOT_FOLEY_SFX/whoosh.wav" \
+            "work/EARSHOT_FOLEY_SFX/shutter.wav" \
             "work/devan_all/devan_01_sad.jpg" \
-            "work/devan_all/devan_09_thinking.jpg"; do
+            "work/devan_all/devan_05_confident.jpg"; do
             test -s "$req" || { echo "MISSING REQUIRED FILE: $req"; exit 1; }
           done
-          echo "PRE-FLIGHT PASS FOR PILOT v2.1 SHARD $SHARD"
+          echo "PRE-FLIGHT PASS FOR v3.0 GRAND CINEMA SHARD $SHARD"
 
-      - name: Render Pilot Act ${{ matrix.shard }} (1080p60 Live VFX + SFX)
+      - name: Render Grand Cinema Act ${{ matrix.shard }} (1080p60, Heavy VFX + Live Clips + Custom Score + Every-Cut SFX)
         run: |
-          python3 work/pilot_v2_1_CINEMA_VFX.py work ${{ matrix.shard }} work/out/pilot_act_${{ matrix.shard }}.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 work/out/pilot_act_${{ matrix.shard }}.mp4
+          python3 work/pilot_v3_0_GRAND_CINEMA.py work ${{ matrix.shard }} work/out/grand_act_${{ matrix.shard }}.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 work/out/grand_act_${{ matrix.shard }}.mp4
 
-      - name: Upload Pilot Act ${{ matrix.shard }}
+      - name: Upload Grand Cinema Act ${{ matrix.shard }}
         uses: actions/upload-artifact@v4
         with:
-          name: pilot-v2-1-act-${{ matrix.shard }}
-          path: work/out/pilot_act_${{ matrix.shard }}.mp4
+          name: grand-v3-act-${{ matrix.shard }}
+          path: work/out/grand_act_${{ matrix.shard }}.mp4
           retention-days: 7
 
   merge-final:
-    needs: render-pilot
+    needs: render-grand-pilot
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -99,27 +109,27 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
 
-      - name: Download Both Pilot Acts
+      - name: Download Both Grand Cinema Acts
         uses: actions/download-artifact@v4
         with:
-          pattern: pilot-v2-1-act-*
+          pattern: grand-v3-act-*
           path: shards
           merge-multiple: true
 
-      - name: Merge 2-Minute Pilot (Act 1 + Act 2)
+      - name: Merge Final v3.0 Grand Cinema 2-Min Pilot
         run: |
           rm -f concat.txt
           for i in 0 1; do
-            test -s "shards/pilot_act_${i}.mp4"
-            echo "file '$(pwd)/shards/pilot_act_${i}.mp4'" >> concat.txt
+            test -s "shards/grand_act_${i}.mp4"
+            echo "file '$(pwd)/shards/grand_act_${i}.mp4'" >> concat.txt
           done
-          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy -movflags +faststart CringeEmpire_REBOOT_v2_1_PILOT_1080p60.mp4
-          ls -lh CringeEmpire_REBOOT_v2_1_PILOT_1080p60.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 CringeEmpire_REBOOT_v2_1_PILOT_1080p60.mp4
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy -movflags +faststart CringeEmpire_v3_0_GRAND_CINEMA_PILOT_1080p60.mp4
+          ls -lh CringeEmpire_v3_0_GRAND_CINEMA_PILOT_1080p60.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 CringeEmpire_v3_0_GRAND_CINEMA_PILOT_1080p60.mp4
 
-      - name: Upload Final 2-Minute Pilot
+      - name: Upload Final v3.0 Grand Cinema 2-Min Pilot
         uses: actions/upload-artifact@v4
         with:
-          name: CringeEmpire_REBOOT_v2_1_PILOT_1080p60
-          path: CringeEmpire_REBOOT_v2_1_PILOT_1080p60.mp4
+          name: CringeEmpire_v3_0_GRAND_CINEMA_PILOT_1080p60
+          path: CringeEmpire_v3_0_GRAND_CINEMA_PILOT_1080p60.mp4
           retention-days: 14
