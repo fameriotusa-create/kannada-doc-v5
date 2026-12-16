@@ -17,8 +17,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra unzip curl
           fc-cache -f -v >/dev/null
-          pip install -q playwright opencv-python-headless
-          playwright install chromium
+          pip install -q playwright opencv-python-headless numpy pillow gdown
+          playwright install --with-deps chromium
+          python3 -c "import cv2, numpy, PIL, playwright; print('ALL DEPS OK')"
 
       - name: Unpack Locked 4K60 Master Engine (1/3)
         run: |
@@ -401,12 +402,19 @@ jobs:
       - name: Download Verified Base + v18 Block-Locked Assets from Google Drive
         run: |
           set -e
+          SHARD="${{ matrix.shard }}"
+          sleep $((SHARD * 3))
           mkdir -p work/clips work/out
           dl_drive() {
             local fid="$1"
             local out="$2"
             echo "Downloading $out ..."
-            curl -fSL --retry 3 "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out"
+            curl -fsSL -L --retry 4 --retry-delay 2 -A "Mozilla/5.0" "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out" || true
+            if [ ! -s "$out" ] || head -c 20 "$out" | grep -qiE "<!doctype|<html"; then
+              echo "Fallback to gdown for $out ..."
+              rm -f "$out"
+              gdown "$fid" -O "$out"
+            fi
             test -s "$out"
           }
 
@@ -440,7 +448,7 @@ jobs:
           dl_mk() {
             for id in "$@"; do
               echo "Downloading Mixkit $id ..."
-              curl -fSL --retry 3 "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
+              curl -fsSL -L --retry 4 --retry-delay 2 -A "Mozilla/5.0" "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
               test -s "work/clips/mk_${id}.mp4"
             done
           }
@@ -509,10 +517,14 @@ jobs:
             "work/devan_all/devan_09_thinking.jpg"; do
             test -s "$req" || { echo "MISSING REQUIRED FILE: $req"; exit 1; }
           done
+          for vid in work/clips/*.mp4; do
+            ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$vid" >/dev/null || { echo "CORRUPT VIDEO: $vid"; exit 1; }
+          done
           echo "PRE-FLIGHT PASS FOR v18 BLOCK-LOCKED ACT $SHARD"
 
       - name: Render Act ${{ matrix.shard }} (TRUE 4K 3840x2160 60fps, Halftone Face-Track, Zero Mid-Sentence Cuts)
         run: |
+          set -e
           python3 work/master_render_FINAL_4K60_19m53s.py work ${{ matrix.shard }} work/out/act_${{ matrix.shard }}_1080p.mp4
           # TRUE 4K (3840x2160) 60fps Cinema Upscale per shard in parallel (+ 3s Settled Ending on Act 7)
           SH="${{ matrix.shard }}"
