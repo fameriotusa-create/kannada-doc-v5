@@ -20,105 +20,11 @@ jobs:
           pip install -q playwright opencv-python-headless
           playwright install chromium
 
-      - name: Download Verified Base + v18 Block-Locked Assets from Google Drive
+      - name: Unpack Locked 4K60 Master Engine (1/3)
         run: |
-          set -e
           mkdir -p work/clips work/out
-          dl_drive() {
-            local fid="$1"
-            local out="$2"
-            echo "Downloading $out ..."
-            curl -fSL --retry 3 "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out"
-            test -s "$out"
-          }
-
-          # Core verified assets (Devan 9 poses, SFX, Portraits, Hollywood Score, Banni meme, v18 block-locked script + 27 VO MP3 blocks)
-          dl_drive "1G-NMGKQQ3SsAkGCZTQ5pexa2M_Jzk-ee" work/v7_p1.zip
-          dl_drive "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" work/sfx_p.zip
-          dl_drive "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" work/v16_d.zip
-          dl_drive "1kIB2SedtkCms7JkBkXVUqYEhYFk8QcYL" work/devan9.zip
-          dl_drive "1uhTJqpcGAKgRd52qvI0-lE9KGb09ent6" work/v18_p1.zip
-          dl_drive "1-O36Lh1wY5r5NCCZZ4aOSMDcFZ9844Am" work/v18_p2.zip
-          dl_drive "1sQb06qjyLN311QUe3XDnDVN0xW0ezEEq" work/v18_p3.zip
-
-          unzip -o -q work/v7_p1.zip -d work/
-          unzip -o -q work/sfx_p.zip -d work/sfx_tmp/
-          mkdir -p work/EARSHOT_FOLEY_SFX
-          find work/sfx_tmp -type f -name "*.wav" -exec cp {} work/EARSHOT_FOLEY_SFX/ \;
-          find work/sfx_tmp -type f -name "*.jpg" -exec cp {} work/ \;
-          unzip -o -q work/v16_d.zip -d work/
-          unzip -o -q work/devan9.zip -d work/
-          unzip -o -q work/v18_p1.zip -d work/
-          unzip -o -q work/v18_p2.zip -d work/
-          unzip -o -q work/v18_p3.zip -d work/
-
-          # Map Hollywood Score filename cleanly to expected path
-          if [ -f work/CringeEmpire_Hollywood_Score.mp3 ] && [ ! -f work/CringeEmpire_Hollywood_Score_Full.mp3 ]; then
-            cp work/CringeEmpire_Hollywood_Score.mp3 work/CringeEmpire_Hollywood_Score_Full.mp3
-          fi
-
-          # Download ONLY the Original YouTube Source Videos & Mixkit 1080p Clips needed for this shard!
-          SHARD="${{ matrix.shard }}"
-          dl_mk() {
-            for id in "$@"; do
-              echo "Downloading Mixkit $id ..."
-              curl -fSL --retry 3 "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
-              test -s "work/clips/mk_${id}.mp4"
-            done
-          }
-
-          case "$SHARD" in
-            0)
-              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
-              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
-              dl_drive "1ViYHepJZsdz-P6c539k8cnzFpvXRbLDt" work/clips/shravan_truth.mp4
-              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
-              dl_mk 924 40640 18296 4433
-              ;;
-            1)
-              dl_drive "14YCWcx3NQWHlbS9nDJfeuGA9wxHSL-88" work/clips/drbro_lake.mp4
-              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
-              dl_mk 2374 41180 924 40640
-              ;;
-            2)
-              dl_drive "1VRrT6jVvUqAKjAA-zBLku_9crUEdGDLq" work/clips/sam_shock.mp4
-              dl_drive "1YGSOtyhxQpvq7TY0du8wTvbwQWJ8a0Wi" work/clips/varun_prank.mp4
-              dl_drive "1ojwzFTXjbl0g9AeQQBRXiBXkK06DGESr" work/clips/nikhil_emotional.mp4
-              dl_drive "1gxaffsUdglpZw_v_hKlTEI2xsJzXjjym" work/clips/nikhil_mane.mp4
-              dl_drive "1Ra-IEWMQ6avjrkzYzjehe7xw4EhCgdcY" work/clips/nikhil_3phones.mp4
-              dl_drive "1U2h8lmFh4FWGzQbtQrOPDxtsFJJbPxOK" work/clips/smr_parents.mp4
-              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
-              dl_mk 4550 4401 4915 41638
-              ;;
-            3)
-              dl_drive "16NrK6gVntR_9YSLv_nK-2Xl7pe4J8lDx" work/clips/shravan_6cars.mp4
-              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
-              dl_drive "1frmz1VjdkgaVAIBHBV28VTXpIc72qGUp" work/clips/shravan_side.mp4
-              dl_drive "16waKhIrJXeOBlsyYXEIqFmWdonq0qz29" work/clips/drbro_satyameva.mp4
-              dl_mk 18296 52427 64 308
-              ;;
-            4)
-              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
-              dl_drive "1S-MJ6QwHe-lVe8TbsK8E6iwhIUetdqlq" work/clips/dhootha_end.mp4
-              dl_mk 4401 4809 41180 50438
-              ;;
-            5)
-              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
-              dl_mk 4433 41638 4915 1781
-              ;;
-            6)
-              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
-              dl_mk 2374 40640 308 4809
-              ;;
-            7)
-              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
-              dl_mk 50438 64 52427 924
-              ;;
-          esac
-
-          # Unpack locked, byte-for-byte verified master_render_FINAL_4K60_19m53s.py (zero git checkout needed!)
-          cat << 'MASTER_PY_B64_EOF' | base64 -d | gunzip > work/master_render_FINAL_4K60_19m53s.py
-          H4sIAI08ImsC/+y9e3MbR5Iv+r8+RQkaW4AFQOjGgyA0lBckQRErkOAAoGSNjgLbBBokRgAa0w3wYa1OWDphac56PTdiz9E6YmIi
+          cat << 'B64_EOF_1' > work/m.b64
+          H4sIAHk9ImsC/+y9e3MbR5Iv+r8+RQkaW4AFQOjGgyA0lBckQRErkOAAoGSNjgLbBBokRgAa0w3wYa1OWDphac56PTdiz9E6YmIi
           fHXX66OQfWUFFR7b/9hfRTGf5GZmVXVXN7pBipJvnLhx/QD7Uc+srMxfZmVVX2BL7/SfcxfYSqO6ea3CKhtb1UaF7es6+/sn/5Nt
           11rVjXKrwrTFIctnHZa7zgqZta0m22pUNqoVSFrfqmxC1tR6vX6dVTavVTcrUFytvnK9ssq2t641yquVJitvbdWq8KB+o9Jg+1qR
           LWOKlEhWbqysV1uVldZ2o1KC3Fqa/b7SqLNmq9yqrjBoAjRts9xowG19s8S0TOY9Vuvvm2zDmvStEWuYxoA1J1bnLlsZ9McOu8Ry
@@ -238,6 +144,11 @@ jobs:
           IZ9CPlQt51A0h8/LUASjjEzEMP/vPwBvDs0yRQ7N+IBwaNZdXFgAfa1xNEaCAmavwGnwDxenEsEVcu950K6o0xtCoVKSKmBNyCw8
           cZf7r94VoAOw6od0WlLPIqTLRkO6DEmKMNmlJ9y5b09hoto0SwPw681gFplBXDIJcUUil1tBPgff0DhMyQdZ7t+8fy4tmoJ6ZEDO
           OsVc5oW6uYT5fCZJ67d38zOiNtTqiJD+nIDOdOeMym+eH3lWDxZOqwf1nE8PFntGrzNj+uTfRIEgDfRMpHzSXWvDh1mywml3YYd/
+          B64_EOF_1
+
+      - name: Unpack Locked 4K60 Master Engine (2/3)
+        run: |
+          cat << 'B64_EOF_2' >> work/m.b64
           xywbZQ2oHgHkGa5IT+cc0PRfS2wt5n5dqXWy1/Y0ck14CjLJYjaJ6KGgGit+Zoc3Wd3vKZN2YQBC5sDIyReTmiayFTy7yF/T/5sC
           MFz8zbFopRMmTHUWZy1aYvJZJaxLi3aCH/Ub00f9wtlYGDiFHHdzCAjJnV5Cci1k/H7SXP4NRnxBOBl62V7GLApN1usudjpyHOSc
           1zStqC8o+Iwsda6GkfjQDWzN2Boc7VqjuPYey0Jhi8X3qFDaI7OISg9+8GmS4d8C/MUXi7Nue6JyfkZAAOuQkCTKOXYn4KRZDJ9f
@@ -358,6 +269,11 @@ jobs:
           0DHNN56AGD3ZAExwpJPCNHFLJEU+eZmBO4J24nRy+0grHekoV0qH+h10tO/a/mfnguSwpZ2EZoBbPXKhaADyYwYudRST0G94kOMf
           u2shY2IZtepmpV0u+8dvBzus52YhHYZJAN5hXfjbPaIO3sZqodPwbyKJFcN1StzACz2Jt+KNjm/g7k4IpoO2YMNEV3hFCboC1uge
           frAzkE9oAOUPPCicpksn1IFXWM8R1HPmOgZEt15srbxSYRfu3b1PG5i2y7UUPWk1yivXKRyAWIov/teqNyrMe02nmJQ3V5tgTVZY
+          B64_EOF_2
+
+      - name: Unpack Locked 4K60 Master Engine (3/3)
+        run: |
+          cat << 'B64_EOF_3' >> work/m.b64
           c6veqlWvrbdipxp7sankSEtlM8jXxO4HyD6XssDqkjm0HIonkFe64P1g2WDDtTDigUoeIOGh+EvFpAuRoIZFrAATr9U3W+31SqO5
           XrnVblY3tmqVjzBOI5/DqrJZoGBWl2TUeR6Xem7V3MBN0x+sV7G1yMq5BKjmnLTNofMDdL3GVeNYeehbxx2aQ9NdwaUb17Hi86rI
           ddnedDQ6AlSs0xImpGfcdU16wZ6OJ8AuxtQBq+dGHYqRy6+U0sClV5oVuJY0LmTS0tsQWLZ621Wrt1i0il6G0jKnWr0JFKBlFkLL
@@ -477,8 +393,108 @@ jobs:
           nL2gW42NrXy+sLGBREg6S5mYRHk/cJKpJnNJvznsc4mLPWCV42FPDMnhzMAPqJfFfwcRuCAUIMBCR0GAdiYIdmutdhBIWyNr4/Yf
           Chnt7TxIeFe8jEaej52d3OrXdho5r/tw8E2nPevt1qBCV8DOUERRyOQUEJNTsvvQu/J9p3cvAHtzzbsiv8xLJZPz4lf5ddc0/Ye3
           Q0WsS7I8orYA4Y59lb5DDHvqD75YuHjqt9k7iQv/ASSFGl5JYQEA
-          MASTER_PY_B64_EOF
+          B64_EOF_3
+          base64 -d work/m.b64 | gunzip > work/master_render_FINAL_4K60_19m53s.py
+          rm -f work/m.b64
           python3 -m py_compile work/master_render_FINAL_4K60_19m53s.py
+
+      - name: Download Verified Base + v18 Block-Locked Assets from Google Drive
+        run: |
+          set -e
+          mkdir -p work/clips work/out
+          dl_drive() {
+            local fid="$1"
+            local out="$2"
+            echo "Downloading $out ..."
+            curl -fSL --retry 3 "https://drive.usercontent.google.com/download?id=${fid}&export=download&confirm=t" -o "$out"
+            test -s "$out"
+          }
+
+          # Core verified assets (Devan 9 poses, SFX, Portraits, Hollywood Score, Banni meme, v18 block-locked script + 27 VO MP3 blocks)
+          dl_drive "1G-NMGKQQ3SsAkGCZTQ5pexa2M_Jzk-ee" work/v7_p1.zip
+          dl_drive "1t_bP_DHqt8SVb4gvQs3MzTegU7LD_lUG" work/sfx_p.zip
+          dl_drive "14nvfvjsSSJWZR94hirW1or2Q2GenGvAR" work/v16_d.zip
+          dl_drive "1kIB2SedtkCms7JkBkXVUqYEhYFk8QcYL" work/devan9.zip
+          dl_drive "1uhTJqpcGAKgRd52qvI0-lE9KGb09ent6" work/v18_p1.zip
+          dl_drive "1-O36Lh1wY5r5NCCZZ4aOSMDcFZ9844Am" work/v18_p2.zip
+          dl_drive "1sQb06qjyLN311QUe3XDnDVN0xW0ezEEq" work/v18_p3.zip
+
+          unzip -o -q work/v7_p1.zip -d work/
+          unzip -o -q work/sfx_p.zip -d work/sfx_tmp/
+          mkdir -p work/EARSHOT_FOLEY_SFX
+          find work/sfx_tmp -type f -name "*.wav" -exec cp {} work/EARSHOT_FOLEY_SFX/ \;
+          find work/sfx_tmp -type f -name "*.jpg" -exec cp {} work/ \;
+          unzip -o -q work/v16_d.zip -d work/
+          unzip -o -q work/devan9.zip -d work/
+          unzip -o -q work/v18_p1.zip -d work/
+          unzip -o -q work/v18_p2.zip -d work/
+          unzip -o -q work/v18_p3.zip -d work/
+
+          # Map Hollywood Score filename cleanly to expected path
+          if [ -f work/CringeEmpire_Hollywood_Score.mp3 ] && [ ! -f work/CringeEmpire_Hollywood_Score_Full.mp3 ]; then
+            cp work/CringeEmpire_Hollywood_Score.mp3 work/CringeEmpire_Hollywood_Score_Full.mp3
+          fi
+
+          # Download ONLY the Original YouTube Source Videos & Mixkit 1080p Clips needed for this shard!
+          SHARD="${{ matrix.shard }}"
+          dl_mk() {
+            for id in "$@"; do
+              echo "Downloading Mixkit $id ..."
+              curl -fSL --retry 3 "https://assets.mixkit.co/videos/${id}/${id}-1080.mp4" -o "work/clips/mk_${id}.mp4"
+              test -s "work/clips/mk_${id}.mp4"
+            done
+          }
+
+          case "$SHARD" in
+            0)
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
+              dl_drive "1ViYHepJZsdz-P6c539k8cnzFpvXRbLDt" work/clips/shravan_truth.mp4
+              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
+              dl_mk 924 40640 18296 4433
+              ;;
+            1)
+              dl_drive "14YCWcx3NQWHlbS9nDJfeuGA9wxHSL-88" work/clips/drbro_lake.mp4
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_mk 2374 41180 924 40640
+              ;;
+            2)
+              dl_drive "1VRrT6jVvUqAKjAA-zBLku_9crUEdGDLq" work/clips/sam_shock.mp4
+              dl_drive "1YGSOtyhxQpvq7TY0du8wTvbwQWJ8a0Wi" work/clips/varun_prank.mp4
+              dl_drive "1ojwzFTXjbl0g9AeQQBRXiBXkK06DGESr" work/clips/nikhil_emotional.mp4
+              dl_drive "1gxaffsUdglpZw_v_hKlTEI2xsJzXjjym" work/clips/nikhil_mane.mp4
+              dl_drive "1Ra-IEWMQ6avjrkzYzjehe7xw4EhCgdcY" work/clips/nikhil_3phones.mp4
+              dl_drive "1U2h8lmFh4FWGzQbtQrOPDxtsFJJbPxOK" work/clips/smr_parents.mp4
+              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
+              dl_mk 4550 4401 4915 41638
+              ;;
+            3)
+              dl_drive "16NrK6gVntR_9YSLv_nK-2Xl7pe4J8lDx" work/clips/shravan_6cars.mp4
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_drive "1frmz1VjdkgaVAIBHBV28VTXpIc72qGUp" work/clips/shravan_side.mp4
+              dl_drive "16waKhIrJXeOBlsyYXEIqFmWdonq0qz29" work/clips/drbro_satyameva.mp4
+              dl_mk 18296 52427 64 308
+              ;;
+            4)
+              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
+              dl_drive "1S-MJ6QwHe-lVe8TbsK8E6iwhIUetdqlq" work/clips/dhootha_end.mp4
+              dl_mk 4401 4809 41180 50438
+              ;;
+            5)
+              dl_drive "1PEPPOvMkBBi86sp597X2DKpB3c2TGfVT" work/clips/dhootha_stop.mp4
+              dl_mk 4433 41638 4915 1781
+              ;;
+            6)
+              dl_drive "1o4C9FmZh8Xu0ivBwQ7cs4j3dmMju4QN-" work/clips/sam_views.mp4
+              dl_mk 2374 40640 308 4809
+              ;;
+            7)
+              dl_drive "17wFLrj-SYz_ur0F53c98HeYBVJmuZKUD" work/clips/dhootha_bogus.mp4
+              dl_mk 50438 64 52427 924
+              ;;
+          esac
+
+          # Master engine already unpacked cleanly in steps above
 
           # Pre-flight verification
           for req in \
